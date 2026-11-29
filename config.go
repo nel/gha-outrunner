@@ -56,6 +56,10 @@ type LibvirtMount struct {
 
 // DockerImage configures a Docker-based runner.
 type DockerImage struct {
+	// Host is this runner's Docker or Podman API endpoint, such as
+	// unix:///run/podman/podman.sock. Empty uses DOCKER_HOST, then the docker
+	// CLI's active context, as every runner without one does.
+	Host      string        `yaml:"host,omitempty"`
 	Image     string        `yaml:"image"`
 	RunnerCmd string        `yaml:"runner_cmd"`
 	Network   string        `yaml:"network,omitempty"` // container network mode, e.g. "host"; default is the runtime's
@@ -125,6 +129,9 @@ func LoadConfig(path string) (*Config, error) {
 
 		if runner.Docker != nil && runner.Docker.MemoryMB < 0 {
 			return nil, fmt.Errorf("runner %q: docker memory must not be negative", name)
+		}
+		if runner.Docker != nil && runner.Docker.Host != "" && !strings.Contains(runner.Docker.Host, "://") {
+			return nil, fmt.Errorf("runner %q: docker host %q must be a URL such as unix:///path/to/socket", name, runner.Docker.Host)
 		}
 		if runner.Docker != nil {
 			for _, dev := range runner.Docker.Devices {

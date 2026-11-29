@@ -1,6 +1,8 @@
 package docker
 
 import (
+	"io"
+	"log/slog"
 	"testing"
 
 	outrunner "github.com/NetwindHQ/gha-outrunner"
@@ -79,5 +81,28 @@ func TestHostConfigDevicesAndGroups(t *testing.T) {
 	}
 	if len(hc.GroupAdd) != 1 || hc.GroupAdd[0] != "keep-groups" {
 		t.Errorf("GroupAdd = %v, want [keep-groups]", hc.GroupAdd)
+	}
+}
+
+func TestNewUsesTheRunnersHost(t *testing.T) {
+	t.Setenv("DOCKER_HOST", "unix:///run/default/docker.sock")
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	own, err := New(logger, "unix:///run/other/podman.sock")
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer func() { _ = own.Close() }()
+	if got := own.client.DaemonHost(); got != "unix:///run/other/podman.sock" {
+		t.Errorf("runner host = %q, want its own", got)
+	}
+
+	shared, err := New(logger, "")
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	defer func() { _ = shared.Close() }()
+	if got := shared.client.DaemonHost(); got != "unix:///run/default/docker.sock" {
+		t.Errorf("default host = %q, want DOCKER_HOST", got)
 	}
 }

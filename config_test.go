@@ -447,6 +447,59 @@ runners:
 	}
 }
 
+func TestLoadConfigDockerHost(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yml")
+
+	content := `url: https://github.com/org/repo
+runners:
+  isolated:
+    labels: [linux]
+    docker:
+      host: unix:///run/other/podman.sock
+      image: runner:latest
+  default:
+    labels: [linux]
+    docker:
+      image: runner:latest
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if got := cfg.Runners["isolated"].Docker.Host; got != "unix:///run/other/podman.sock" {
+		t.Errorf("host = %q", got)
+	}
+	if got := cfg.Runners["default"].Docker.Host; got != "" {
+		t.Errorf("default host = %q, want empty", got)
+	}
+}
+
+func TestLoadConfigDockerHostWithoutScheme(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yml")
+
+	content := `url: https://github.com/org/repo
+runners:
+  isolated:
+    labels: [linux]
+    docker:
+      host: /run/other/podman.sock
+      image: runner:latest
+`
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := LoadConfig(path); err == nil {
+		t.Fatal("expected error for a docker host without a scheme")
+	}
+}
+
 func TestLoadConfigNoMounts(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.yml")

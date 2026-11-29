@@ -47,6 +47,18 @@ outrunner auto-detects the Docker socket. On Linux it uses `/var/run/docker.sock
 
 To override, set the `DOCKER_HOST` environment variable.
 
+A runner can use its own host, for example a separate rootless Podman for
+untrusted jobs, with `host` in its `docker` section:
+
+```yaml
+runners:
+  untrusted:
+    labels: [self-hosted, linux, untrusted]
+    docker:
+      host: unix:///run/untrusted/podman.sock
+      image: runner:latest
+```
+
 ## How it works
 
 1. outrunner pulls the image if not available locally.

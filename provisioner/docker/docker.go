@@ -23,11 +23,16 @@ type Provisioner struct {
 	client *client.Client
 }
 
-func New(logger *slog.Logger) (*Provisioner, error) {
+// New connects to host, a Docker or Podman API endpoint. An empty host uses
+// DOCKER_HOST, then the docker CLI's active context.
+func New(logger *slog.Logger, host string) (*Provisioner, error) {
 	opts := []client.Opt{client.FromEnv, client.WithAPIVersionNegotiation()}
 
-	// If DOCKER_HOST isn't set, ask the docker CLI for the active context's endpoint.
-	if os.Getenv("DOCKER_HOST") == "" {
+	if host != "" {
+		// After FromEnv, so this runner's own host overrides DOCKER_HOST.
+		opts = append(opts, client.WithHost(host))
+	} else if os.Getenv("DOCKER_HOST") == "" {
+		// If DOCKER_HOST isn't set, ask the docker CLI for the active context's endpoint.
 		if host := dockerHostFromContext(); host != "" {
 			logger.Info("Auto-detected Docker host", slog.String("host", host))
 			opts = append(opts, client.WithHost(host))
