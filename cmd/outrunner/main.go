@@ -256,7 +256,7 @@ func runWorker(ctx context.Context, logger, listenerLogger *slog.Logger, client 
 func createProvisioner(logger *slog.Logger, runner *outrunner.RunnerConfig) (outrunner.Provisioner, error) {
 	switch runner.ProviderType() {
 	case "docker":
-		return docker.New(logger.WithGroup("docker"))
+		return docker.New(logger.WithGroup("docker"), runner.Docker.Host)
 	case "libvirt":
 		return libvirt.New(logger.WithGroup("libvirt"), libvirt.Config{
 			Socket: runner.Libvirt.Socket,

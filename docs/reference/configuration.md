@@ -19,6 +19,7 @@ runners:
     max_runners: <int>               # Optional. Defaults to --max-runners flag.
     memory_reservation: <int>        # Optional. MiB the memory budget counts per runner. Default: the memory limit.
     docker:                          # Use Docker backend.
+      host: <string>                 # Optional. Docker or Podman API URL for this runner, e.g. unix:///run/podman/podman.sock. Default: DOCKER_HOST, then the active docker context.
       image: <string>                # Docker image name or tag.
       runner_cmd: <string>           # Default: ./run.sh
       network: <string>              # Optional. Container network mode, e.g. host. Default: runtime default.
